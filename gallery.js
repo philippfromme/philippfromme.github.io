@@ -1,6 +1,16 @@
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const renderers = new WeakMap();
+const visiblePhotos = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const renderer = renderers.get(entry.target);
+      if (entry.isIntersecting) renderer.activate();
+      else renderer.deactivate();
+    }
+  }, { rootMargin: "350px" })
+  : null;
 
 function hashString(value) {
   let hash = 2166136261;
@@ -35,9 +45,10 @@ for (const photo of document.querySelectorAll(".photo")) {
   let strength = 0;
   let targetStrength = 0;
   let frame = 0;
+  let active = false;
 
   function draw() {
-    if (!image.naturalWidth || !width || !height) return;
+    if (!active || !image.naturalWidth || !width || !height) return;
 
     const imageRatio = image.naturalWidth / image.naturalHeight;
     const frameRatio = width / height;
@@ -90,6 +101,7 @@ for (const photo of document.querySelectorAll(".photo")) {
   }
 
   function resize() {
+    if (!active) return;
     const bounds = art.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
@@ -103,10 +115,29 @@ for (const photo of document.querySelectorAll(".photo")) {
 
   function animate() {
     frame = 0;
+    if (!active) return;
     strength += (targetStrength - strength) * .17;
     if (Math.abs(targetStrength - strength) < .01) strength = targetStrength;
     draw();
     if (strength !== targetStrength) frame = requestAnimationFrame(animate);
+  }
+
+  function activate() {
+    if (active) return;
+    active = true;
+    resize();
+  }
+
+  function deactivate() {
+    if (!active) return;
+    active = false;
+    targetStrength = 0;
+    strength = 0;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    canvas.width = 0;
+    canvas.height = 0;
+    art.classList.remove("is-rendered");
   }
 
   if (finePointer.matches && !reducedMotion.matches) {
@@ -124,8 +155,13 @@ for (const photo of document.querySelectorAll(".photo")) {
   }
 
   image.addEventListener("load", resize);
-  if (image.complete && image.naturalWidth) resize();
   new ResizeObserver(resize).observe(art);
+  if (visiblePhotos) {
+    renderers.set(art, { activate, deactivate });
+    visiblePhotos.observe(art);
+  } else {
+    activate();
+  }
 }
 
 const links = [...document.querySelectorAll(".photo-link")];
@@ -133,23 +169,25 @@ const viewer = document.querySelector("#image-viewer");
 const viewerImage = viewer.querySelector("img");
 const viewerTitle = viewer.querySelector("h2");
 const viewerCounter = viewer.querySelector("[data-counter]");
+let currentLinks = [];
 let currentIndex = 0;
 
 function showImage(index) {
-  currentIndex = (index + links.length) % links.length;
-  const link = links[currentIndex];
+  currentIndex = (index + currentLinks.length) % currentLinks.length;
+  const link = currentLinks[currentIndex];
   viewerImage.src = link.href;
   viewerImage.alt = link.querySelector("img").alt;
   viewerTitle.textContent = link.dataset.title;
-  viewerCounter.textContent = `${currentIndex + 1} / ${links.length}`;
+  viewerCounter.textContent = `${currentIndex + 1} / ${currentLinks.length}`;
   if (!viewer.open) viewer.showModal();
   document.body.classList.add("viewer-open");
 }
 
 if (links.length && typeof viewer.showModal === "function") {
-  links.forEach((link, index) => link.addEventListener("click", (event) => {
+  links.forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
-    showImage(index);
+    currentLinks = [...link.closest(".collection").querySelectorAll(".photo-link")];
+    showImage(currentLinks.indexOf(link));
   }));
   viewer.querySelector("[data-close]").addEventListener("click", () => viewer.close());
   viewer.querySelector("[data-previous]").addEventListener("click", () => showImage(currentIndex - 1));
