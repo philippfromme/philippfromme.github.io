@@ -200,12 +200,6 @@ async function start() {
   });
   overview.querySelector(".overview-close").addEventListener("click", () => overview.close());
   overview.addEventListener("close", () => document.body.classList.remove("overview-open"));
-  const densityButtons = overview.querySelectorAll("[data-density]");
-  densityButtons.forEach((button) => button.addEventListener("click", () => {
-    overview.classList.toggle("is-compact", button.dataset.density === "compact");
-    densityButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
-    overview.querySelector('[aria-current="true"]').scrollIntoView({ block: "center", behavior: "instant" });
-  }));
 
   function textureAt(index) {
     if (index < 0 || index >= photos.length) return null;

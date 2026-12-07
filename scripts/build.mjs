@@ -8,11 +8,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const masters = path.join(root, "photos", "masters");
 const captions = JSON.parse(await readFile(path.join(root, "photos", "captions.json"), "utf8"));
+const covers = JSON.parse(await readFile(path.join(root, "photos", "covers.json"), "utf8"));
 const sizes = { thumb: 480, wall: 1600, detail: 3000 };
 const naturalOrder = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 if (!captions || Array.isArray(captions) || typeof captions !== "object") {
   throw new Error("photos/captions.json must contain an object");
+}
+if (!covers || Array.isArray(covers) || typeof covers !== "object") {
+  throw new Error("photos/covers.json must contain an object");
 }
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -63,6 +67,10 @@ for (const folder of folders) {
   }
   const invalid = entries.find((entry) => !entry.isFile() || !/\.(?:jpe?g|png|tiff?|webp)$/i.test(entry.name));
   if (invalid) throw new Error(`Only image files are allowed one level deep: ${folder.name}/${invalid.name}`);
+  const coverIndex = entries.findIndex((entry) => entry.name === covers[folder.name]);
+  if (coverIndex < 0) {
+    throw new Error(`Choose an existing cover filename for "${folder.name}" in photos/covers.json`);
+  }
 
   const photos = [];
   const usedPhotoIds = new Set();
@@ -108,10 +116,11 @@ for (const folder of folders) {
   }
 
   const first = photos[0];
+  const cover = photos[coverIndex];
   rows.push(`<a class="series-row" id="${folderId}" href="/series/${folderId}/">
     <span class="series-name">${escapeHtml(folder.name)}</span>
     <span class="series-count">${photos.length}</span>
-    <img class="series-preview" src="${first.thumb.src}" width="${first.thumb.width}" height="${first.thumb.height}" alt="" loading="lazy">
+    <img class="series-preview" src="${cover.thumb.src}" width="${cover.thumb.width}" height="${cover.thumb.height}" alt="" loading="lazy">
   </a>`);
 
   const seriesDir = path.join(dist, "series", folderId);
