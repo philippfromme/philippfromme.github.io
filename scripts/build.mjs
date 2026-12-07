@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -118,7 +119,11 @@ for (const [folderIndex, folder] of folders.entries()) {
 }
 
 const template = await readFile(path.join(root, "index.html"), "utf8");
+const assetVersion = async (file) => createHash("sha256")
+  .update(await readFile(path.join(root, file))).digest("hex").slice(0, 12);
 const page = template
+  .replace("__STYLE_VERSION__", await assetVersion("styles.css"))
+  .replace("__SCRIPT_VERSION__", await assetVersion("gallery.js"))
   .replace("<!-- COLLECTION_INDEX -->", collectionLinks.join("\n"))
   .replace("<!-- COLLECTIONS -->", collectionSections.join("\n"));
 await writeFile(path.join(dist, "index.html"), page);
