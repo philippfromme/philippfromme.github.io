@@ -3,30 +3,44 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
-    <title>Photography — Philipp Fromme</title>
-    <meta name="description" content="A photography gallery by Philipp Fromme.">
+    <meta name="color-scheme" content="dark">
+    <title>Image Transmission — Philipp Fromme</title>
+    <meta name="description" content="A photography gallery in fragments by Philipp Fromme.">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/gallery.js"></script>
   </head>
   <body>
     <div class="page">
       <header class="site-header">
         <a class="wordmark" href="/">Philipp Fromme</a>
-        <span class="section-label">Photography</span>
+        <span class="section-label">Image transmission</span>
+        <span class="site-index">Photographic works / Index 001</span>
       </header>
       <main>
-        <div class="intro">
-          <p class="eyebrow">Portfolio / 01</p>
-          <h1>Selected images</h1>
-          <p>A simple space for photographs. A more immersive gallery can grow from here.</p>
-          <!-- DEMO_NOTICE -->
-        </div>
-        <div class="gallery">
+        <section class="intro" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">Portfolio / an unstable image archive</p>
+            <h1 id="page-title">Images in<br><em>transmission.</em></h1>
+          </div>
+          <div class="intro-note">
+            <span class="intro-note-label">How to explore ↘</span>
+            <p><span class="pointer-hint">Move across an image to disturb the signal. </span>Open it to see the photograph clearly.</p>
+            <!-- DEMO_NOTICE -->
+          </div>
+        </section>
+        <section class="gallery" aria-label="Photographs">
           <!-- GALLERY -->
-        </div>
+        </section>
       </main>
-      <footer>© Philipp Fromme</footer>
+      <footer class="site-footer"><span>© Philipp Fromme</span><a href="#page-title">Back to top ↑</a></footer>
     </div>
+    <dialog class="viewer" id="image-viewer" aria-label="Photograph viewer">
+      <div class="viewer-inner">
+        <div class="viewer-top"><span>Original image / clear signal</span><button class="viewer-close" type="button" data-close>Close ×</button></div>
+        <div class="viewer-image-wrap"><img alt=""></div>
+        <div class="viewer-bottom"><h2></h2><div class="viewer-controls"><button type="button" data-previous aria-label="Previous photograph">←</button><span data-counter></span><button type="button" data-next aria-label="Next photograph">→</button></div></div>
+      </div>
+    </dialog>
   </body>
 </html>

@@ -27,6 +27,7 @@ if (!dist.startsWith(root + path.sep)) throw new Error("Unsafe output path");
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, "images"), { recursive: true });
 await copyFile(path.join(root, "styles.css"), path.join(dist, "styles.css"));
+await copyFile(path.join(root, "gallery.js"), path.join(dist, "gallery.js"));
 await copyFile(path.join(root, "favicon.svg"), path.join(dist, "favicon.svg"));
 await copyFile(path.join(root, "CNAME"), path.join(dist, "CNAME"));
 
@@ -50,13 +51,20 @@ for (const [index, photo] of photos.entries()) {
   }
 
   const srcset = [...new Map(Object.values(variants).map(({ src, width }) => [width, `${src} ${width}w`])).values()].join(", ");
-  figures.push(`<figure class="photo">
-    <a href="${variants.detail.src}" aria-label="View ${escapeHtml(photo.title)} at full size">
-      <img src="${variants.wall.src}" srcset="${srcset}" sizes="(max-width: 700px) calc(100vw - 2rem), 45vw"
+  const number = String(index + 1).padStart(3, "0");
+  figures.push(`<figure class="photo" data-id="${photo.id}">
+    <a class="photo-link" href="${variants.detail.src}" data-title="${escapeHtml(photo.title)}" aria-label="Open ${escapeHtml(photo.title)}">
+      <div class="photo-art">
+      <img src="${variants.wall.src}" srcset="${srcset}" sizes="(max-width: 700px) 100vw, ${index % 3 === 0 ? "90vw" : "45vw"}"
         width="${variants.wall.width}" height="${variants.wall.height}" alt="${escapeHtml(photo.alt)}"
         loading="${index === 0 ? "eager" : "lazy"}" decoding="async">
+      <canvas aria-hidden="true"></canvas>
+      <span class="photo-frame" aria-hidden="true"></span>
+      <span class="photo-code" aria-hidden="true">PF—${number} / RX</span>
+      <span class="photo-open" aria-hidden="true">Open image</span>
+      </div>
     </a>
-    <figcaption>${escapeHtml(photo.title)}${photo.demo ? " <span>Demo</span>" : ""}</figcaption>
+    <figcaption><span class="photo-title">${escapeHtml(photo.title)}</span><span class="photo-meta">${photo.demo ? "<span>Demo study</span> / " : ""}Image ${number}</span></figcaption>
   </figure>`);
   console.log(`Built ${photo.id}`);
 }
