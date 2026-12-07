@@ -57,7 +57,10 @@ for (const folder of folders) {
   const folderPath = path.join(masters, folder.name);
   const entries = (await readdir(folderPath, { withFileTypes: true }))
     .sort((a, b) => naturalOrder.compare(a.name, b.name));
-  if (!entries.length) throw new Error(`Folder is empty: ${folder.name}`);
+  if (!entries.length) {
+    console.log(`Skipped empty series: ${folder.name}`);
+    continue;
+  }
   const invalid = entries.find((entry) => !entry.isFile() || !/\.(?:jpe?g|png|tiff?|webp)$/i.test(entry.name));
   if (invalid) throw new Error(`Only image files are allowed one level deep: ${folder.name}/${invalid.name}`);
 
@@ -113,7 +116,7 @@ for (const folder of folders) {
 
   const seriesDir = path.join(dist, "series", folderId);
   await mkdir(seriesDir, { recursive: true });
-  const manifest = JSON.stringify({ photos: photos.map(({ id, alt, wall, width, height }) => ({ id, alt, wall, width, height })) });
+  const manifest = JSON.stringify({ photos: photos.map(({ id, alt, wall, width, height, thumb }) => ({ id, alt, wall, width, height, thumb })) });
   const manifestVersion = createHash("sha256").update(manifest).digest("hex").slice(0, 12);
   await writeFile(path.join(seriesDir, "data.json"), manifest);
   const seriesPage = seriesTemplate
@@ -132,10 +135,12 @@ for (const folder of folders) {
   console.log(`Built ${folder.name}: ${photos.length} photos`);
 }
 
+if (!totalPhotos) throw new Error("Add photos to a series folder in photos/masters/");
+
 const indexPage = indexTemplate
   .replace("__STYLE_VERSION__", styleVersion)
   .replace("<!-- SERIES_ROWS -->", rows.join("\n"));
 await mkdir(path.join(dist, "photography"), { recursive: true });
 await writeFile(path.join(dist, "photography", "index.html"), indexPage);
 await writeFile(path.join(dist, "index.html"), homeTemplate.replace("__STYLE_VERSION__", styleVersion));
-console.log(`Built ${folders.length} series, ${totalPhotos} photos`);
+console.log(`Built ${rows.length} series, ${totalPhotos} photos`);

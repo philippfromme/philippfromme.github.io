@@ -14,7 +14,7 @@
   background: #f3f3f1;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: auto; }
+html { scroll-behavior: auto; scrollbar-gutter: stable; }
 body { margin: 0; }
 a { color: inherit; }
 ::selection { color: #f3f3f1; background: #141414; }
@@ -96,6 +96,52 @@ a { color: inherit; }
 .series-header a { width: fit-content; text-decoration: none; }
 .series-header a:hover, .series-header a:focus-visible { text-decoration: underline; }
 .series-header #frame-counter { justify-self: end; }
+.series-tools { justify-self: end; display: flex; align-items: center; gap: 1.25rem; }
+.series-tools button, .series-overview button {
+  font: inherit; color: inherit; cursor: pointer; text-transform: uppercase;
+}
+.overview-toggle, .overview-close { padding: .5rem 0; border: 0; background: none; }
+.overview-toggle:hover, .overview-close:hover { text-decoration: underline; text-underline-offset: .25em; }
+.overview-toggle[hidden] { display: none; }
+.overview-open { overflow: hidden; }
+.series-overview {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  margin: 0; padding: 0; border: 0; color: #141414; background: #f3f3f1;
+  overscroll-behavior: contain;
+}
+.series-overview::backdrop { background: #f3f3f1; }
+.overview-header {
+  position: sticky; z-index: 1; top: 0; display: grid;
+  grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+  padding: 1rem clamp(1rem, 2.4vw, 2.5rem); background: #f3f3f1;
+  border-bottom: 1px solid #d5d5d1; font-size: .7rem; text-transform: uppercase;
+}
+.overview-heading h1 { margin: 0 0 .35rem; font-size: inherit; font-weight: 500; }
+.overview-heading > span { color: #666; font-size: .62rem; }
+.overview-close { justify-self: end; }
+.overview-density { display: flex; border: 1px solid #141414; border-radius: 999px; padding: 3px; }
+.overview-density button { border: 0; background: none; border-radius: 999px; padding: .55rem .85rem; font-size: .62rem; }
+.overview-density button[aria-pressed="true"] { background: #141414; color: #f3f3f1; }
+.overview-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2rem 1.5rem; list-style: none; margin: 0;
+  padding: 2rem clamp(1rem, 2.4vw, 2.5rem) 3rem;
+}
+.overview-photo {
+  display: grid; grid-template-rows: 1fr auto; gap: .75rem; padding: .65rem;
+  text-decoration: none; height: 100%; border: 1px solid transparent;
+  scroll-margin-block: 7rem 2rem;
+}
+.overview-photo img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.overview-photo span { font-size: .62rem; font-variant-numeric: tabular-nums; color: #666; }
+.overview-photo[aria-current="true"] { border-color: #141414; }
+.overview-photo[aria-current="true"] span::after { content: " / Viewing"; text-transform: uppercase; }
+.overview-photo:hover { background: #e7e7e3; }
+.overview-photo:focus-visible, .series-overview button:focus-visible, .overview-toggle:focus-visible {
+  outline: 2px solid #141414; outline-offset: 3px;
+}
+.is-compact .overview-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1rem .5rem; }
+.is-compact .overview-photo[aria-current="true"] span::after { content: " / •"; }
 .series-runway { position: relative; }
 .series-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .series-canvas, .series-fallback {
@@ -123,6 +169,13 @@ a { color: inherit; }
   .series-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; font-size: .62rem; }
   .series-header > span:nth-child(2) { text-align: center; }
   .series-fallback { width: 90vw; }
+  .series-tools { gap: .6rem; flex-wrap: wrap; justify-content: end; }
+  .overview-header { grid-template-columns: 1fr auto; }
+  .overview-density { grid-row: 2; grid-column: 1 / -1; justify-self: center; }
+  .overview-close { grid-row: 1; grid-column: 2; }
+  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .5rem; padding-top: 1rem; }
+  .is-compact .overview-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem .25rem; }
+  .overview-photo { padding: .4rem; scroll-margin-top: 9rem; }
 }
 @media (hover: none) {
   .series-preview {

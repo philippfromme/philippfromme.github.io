@@ -3,6 +3,8 @@ const stage = runway.querySelector(".series-stage");
 const canvas = runway.querySelector("canvas");
 const fallback = runway.querySelector(".series-fallback");
 const counter = document.querySelector("#frame-counter");
+const overview = document.querySelector("#series-overview");
+const overviewToggle = document.querySelector(".overview-toggle");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function createRenderer(canvas) {
@@ -138,6 +140,7 @@ async function start() {
   }
 
   function navigateWithArrows(event) {
+    if (overview.open) return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.target instanceof HTMLElement &&
       (event.target.isContentEditable || event.target.closest("input, textarea, select"))) return;
@@ -154,6 +157,55 @@ async function start() {
     const next = Math.max(0, Math.min(lastIndex, current + direction));
     if (next !== current) scrollToFrame(next, distance);
   }
+
+  const grid = overview.querySelector(".overview-grid");
+  const thumbnails = photos.map((photo, index) => {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = photoHashes[index];
+    link.className = "overview-photo";
+    link.setAttribute("aria-label", `Open photograph ${index + 1}: ${photo.alt}`);
+    const image = document.createElement("img");
+    image.src = photo.thumb.src;
+    image.width = photo.thumb.width;
+    image.height = photo.thumb.height;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    const number = document.createElement("span");
+    number.textContent = String(index + 1).padStart(3, "0");
+    link.append(image, number);
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      overview.close();
+      scrollToFrame(index);
+      schedule();
+    });
+    item.append(link);
+    grid.append(item);
+    return link;
+  });
+
+  overviewToggle.hidden = false;
+  overviewToggle.addEventListener("click", () => {
+    const index = Math.round(framePosition(scrollDistance()));
+    thumbnails.forEach((link, i) => {
+      if (i === index) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+    document.body.classList.add("overview-open");
+    overview.showModal();
+    thumbnails[index].focus({ preventScroll: true });
+    thumbnails[index].scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  overview.querySelector(".overview-close").addEventListener("click", () => overview.close());
+  overview.addEventListener("close", () => document.body.classList.remove("overview-open"));
+  const densityButtons = overview.querySelectorAll("[data-density]");
+  densityButtons.forEach((button) => button.addEventListener("click", () => {
+    overview.classList.toggle("is-compact", button.dataset.density === "compact");
+    densityButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+    overview.querySelector('[aria-current="true"]').scrollIntoView({ block: "center", behavior: "instant" });
+  }));
 
   function textureAt(index) {
     if (index < 0 || index >= photos.length) return null;

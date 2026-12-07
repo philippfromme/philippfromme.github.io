@@ -14,7 +14,10 @@
     <header class="series-header">
       <a href="/photography/">← Photography</a>
       <span>__SERIES_TITLE__</span>
-      <span id="frame-counter" aria-live="polite">001 / __SERIES_COUNT__</span>
+      <div class="series-tools">
+        <span id="frame-counter" aria-live="polite">001 / __SERIES_COUNT__</span>
+        <button class="overview-toggle" type="button" aria-haspopup="dialog" aria-controls="series-overview" hidden>Overview ↗</button>
+      </div>
     </header>
     <main class="series-runway" aria-label="__SERIES_TITLE__ photo series" data-manifest="__MANIFEST_URL__" style="height: __RUNWAY_HEIGHT__svh">
       <div class="series-stage">
@@ -23,6 +26,17 @@
         <!-- SCROLL_CUE -->
       </div>
     </main>
+    <dialog id="series-overview" class="series-overview" aria-labelledby="overview-title">
+      <header class="overview-header">
+        <div class="overview-heading"><h1 id="overview-title">__SERIES_TITLE__</h1><span>__SERIES_COUNT__ photographs</span></div>
+        <div class="overview-density" role="group" aria-label="Thumbnail size">
+          <button type="button" data-density="browse" aria-pressed="true">Browse</button>
+          <button type="button" data-density="compact" aria-pressed="false">Contact sheet</button>
+        </div>
+        <button class="overview-close" type="button" aria-label="Close overview">Close ↙</button>
+      </header>
+      <ol class="overview-grid" aria-label="All photographs"></ol>
+    </dialog>
     <noscript>
       <style>.series-runway { display: none; } .series-header { position: static; } #frame-counter { display: none; }</style>
       <ol class="series-fallback-list"><!-- FRAME_LINKS --></ol>
