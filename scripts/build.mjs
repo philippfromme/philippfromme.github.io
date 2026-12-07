@@ -35,6 +35,10 @@ await mkdir(path.join(dist, "images"), { recursive: true });
 for (const file of ["styles.css", "series.js", "favicon.svg", "CNAME"]) {
   await copyFile(path.join(root, file), path.join(dist, file));
 }
+await mkdir(path.join(dist, "fonts"), { recursive: true });
+for (const file of ["geist-sans-v1.9.2.woff2", "OFL.txt"]) {
+  await copyFile(path.join(root, "fonts", file), path.join(dist, "fonts", file));
+}
 
 const styleVersion = await version("styles.css");
 const scriptVersion = await version("series.js");
