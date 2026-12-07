@@ -7,6 +7,7 @@
     <title>philippfrom.me</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css?v=__STYLE_VERSION__">
+    <script type="module" src="/home.js?v=__HOME_VERSION__"></script>
   </head>
   <body>
     <div class="index-shell">
@@ -14,7 +15,8 @@
         <a class="brand" href="/">philippfrom.me</a>
         <nav aria-label="Main"><a href="/" aria-current="page">Home</a><a href="/photography/">Photography</a></nav>
       </header>
-      <main>
+      <main class="home-main">
+        <canvas class="home-art" data-photos="__HOME_PHOTOS__" aria-hidden="true"></canvas>
         <h1 class="home-title">Philipp Fromme</h1>
       </main>
     </div>

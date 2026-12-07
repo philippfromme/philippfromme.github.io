@@ -28,6 +28,12 @@ a { color: inherit; }
 .topbar nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
 .topbar nav a:hover, .topbar nav a:focus-visible, .topbar [aria-current] { text-decoration: underline; text-underline-offset: .25em; }
 .brand { font-weight: 700; text-transform: none; }
+.home-main { position: relative; isolation: isolate; display: flow-root; min-height: calc(100svh - 48px - 2rem); }
+.home-art {
+  position: absolute; inset: 0; z-index: -1;
+  width: 100%; height: 100%; pointer-events: none; opacity: .48;
+  mask-image: linear-gradient(transparent, transparent 12%, #000 48%, #000 86%, transparent);
+}
 .home-title {
   margin: clamp(2rem, 9vh, 7rem) 0 0;
   font-size: clamp(2.8rem, 11vw, 12rem);
