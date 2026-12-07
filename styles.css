@@ -37,7 +37,6 @@ a { color: inherit; }
 }
 .series-table-head {
   padding: 0 .45rem .45rem; border-bottom: 1px solid #141414;
-  font-family: "Courier New", Courier, monospace;
   font-size: .65rem; line-height: 1; text-transform: uppercase;
 }
 .series-table-head span:last-child, .series-count { text-align: right; }
@@ -48,7 +47,7 @@ a { color: inherit; }
   letter-spacing: -.05em;
 }
 .series-count {
-  font-family: "Courier New", Courier, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: .75rem; letter-spacing: 0;
 }
 .series-row:hover, .series-row:focus-visible { color: #f3f3f1; background: #141414; }
