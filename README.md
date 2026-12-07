@@ -1,6 +1,6 @@
 # Photography gallery
 
-A static photography gallery built from edited Lightroom exports. Each direct child folder of `photos/masters/` becomes one section on the page. The current collections are `Berlin 2023` and `London Januar 2023`.
+A static photography gallery built from edited Lightroom exports. Each direct child folder of `photos/masters/` becomes a row on the index and a separate series page. The first photo in each folder is its index preview.
 
 ## Add photos or folders
 
@@ -26,6 +26,6 @@ Without an entry, the page labels the photo by frame number and uses a generic a
 
 The build creates 480, 1600, and 3000 pixel WebP versions (maximum longest edge) in `dist/images/`. It writes a static `dist/index.html` with responsive image markup. Only `dist/` is deployed by GitHub Pages.
 
-Each preview is split into stable, seeded image fragments. On desktop, moving the pointer across a preview briefly increases the displacement. Opening a photo shows the clean image in a full-screen viewer. The original image link works without JavaScript. Motion is disabled for touch pointers and when the visitor prefers reduced motion. The canvas is active only near the viewport so a large collection does not keep every image in memory.
+The series viewer uses native scrolling to choose the focused photograph. WebGL adds a slight horizontal displacement during scrolling and shows smaller previews of the adjacent frames. Reduced motion disables displacement of the focused image. The series still responds to scrolling without WebGL. Without JavaScript, the series page provides direct links to the photos.
 
 The GitHub Action runs the same build and deploys `dist/` from `master`. GitHub Pages uses **GitHub Actions** as its deployment source.

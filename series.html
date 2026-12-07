@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>__SERIES_TITLE__ — Philipp Fromme</title>
+    <meta name="description" content="__SERIES_TITLE__, a photography series by Philipp Fromme.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css?v=__STYLE_VERSION__">
+    <script type="module" src="/series.js?v=__SCRIPT_VERSION__"></script>
+  </head>
+  <body class="series-page">
+    <header class="series-header">
+      <a href="/">← Index</a>
+      <span>__SERIES_TITLE__</span>
+      <span id="frame-counter" aria-live="polite">001 / __SERIES_COUNT__</span>
+    </header>
+    <main class="series-runway" aria-label="__SERIES_TITLE__ photo series" data-manifest="__MANIFEST_URL__" style="height: __RUNWAY_HEIGHT__svh">
+      <div class="series-stage">
+        <canvas class="series-canvas" aria-hidden="true"></canvas>
+        <img class="series-fallback" src="__FIRST_SRC__" alt="__FIRST_ALT__">
+        <!-- SCROLL_CUE -->
+      </div>
+    </main>
+    <noscript>
+      <style>.series-runway { display: none; } .series-header { position: static; } #frame-counter { display: none; }</style>
+      <ol class="series-fallback-list"><!-- FRAME_LINKS --></ol>
+    </noscript>
+  </body>
+</html>

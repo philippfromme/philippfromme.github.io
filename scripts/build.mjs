@@ -20,6 +20,8 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 })[char]);
 const slugify = (value) => value.normalize("NFKD").replace(/\p{Diacritic}/gu, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const version = async (file) => createHash("sha256")
+  .update(await readFile(path.join(root, file))).digest("hex").slice(0, 12);
 
 const directoryEntries = await readdir(masters, { withFileTypes: true });
 const rootFile = directoryEntries.find((entry) => !entry.isDirectory());
@@ -30,16 +32,19 @@ if (!folders.length) throw new Error("Add a folder of photos in photos/masters/"
 if (!dist.startsWith(root + path.sep)) throw new Error("Unsafe output path");
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, "images"), { recursive: true });
-for (const file of ["styles.css", "gallery.js", "favicon.svg", "CNAME"]) {
+for (const file of ["styles.css", "series.js", "favicon.svg", "CNAME"]) {
   await copyFile(path.join(root, file), path.join(dist, file));
 }
 
-const collectionLinks = [];
-const collectionSections = [];
+const styleVersion = await version("styles.css");
+const scriptVersion = await version("series.js");
+const indexTemplate = await readFile(path.join(root, "index.html"), "utf8");
+const seriesTemplate = await readFile(path.join(root, "series.html"), "utf8");
+const rows = [];
 const usedFolderIds = new Set();
 let totalPhotos = 0;
 
-for (const [folderIndex, folder] of folders.entries()) {
+for (const folder of folders) {
   const folderId = slugify(folder.name);
   if (!folderId || usedFolderIds.has(folderId)) throw new Error(`Invalid or duplicate folder name: ${folder.name}`);
   usedFolderIds.add(folderId);
@@ -51,27 +56,25 @@ for (const [folderIndex, folder] of folders.entries()) {
   const invalid = entries.find((entry) => !entry.isFile() || !/\.(?:jpe?g|png|tiff?|webp)$/i.test(entry.name));
   if (invalid) throw new Error(`Only image files are allowed one level deep: ${folder.name}/${invalid.name}`);
 
-  const figures = [];
+  const photos = [];
   const usedPhotoIds = new Set();
   for (const [photoIndex, entry] of entries.entries()) {
     const photoId = slugify(path.parse(entry.name).name);
     if (!photoId || usedPhotoIds.has(photoId)) throw new Error(`Invalid or duplicate photo name: ${folder.name}/${entry.name}`);
     usedPhotoIds.add(photoId);
 
-    const frameNumber = String(photoIndex + 1).padStart(3, "0");
-    const collectionNumber = String(folderIndex + 1).padStart(2, "0");
     const caption = captions[`${folder.name}/${entry.name}`] ?? {};
     if (!caption || Array.isArray(caption) || typeof caption !== "object") {
       throw new Error(`Invalid caption for ${folder.name}/${entry.name}`);
     }
-    const title = caption.title || `Frame ${frameNumber}`;
-    const alt = caption.alt || `Photograph ${photoIndex + 1} from ${folder.name}`;
+    const frameNumber = String(photoIndex + 1).padStart(3, "0");
+    const source = path.join(folderPath, entry.name);
     const imageDir = path.join(dist, "images", folderId, photoId);
     await mkdir(imageDir, { recursive: true });
     const variants = {};
 
     for (const [name, longestEdge] of Object.entries(sizes)) {
-      const info = await sharp(path.join(folderPath, entry.name))
+      const info = await sharp(source)
         .rotate()
         .resize({ width: longestEdge, height: longestEdge, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 82 })
@@ -83,48 +86,47 @@ for (const [folderIndex, folder] of folders.entries()) {
       };
     }
 
-    const srcset = [...new Map(Object.values(variants)
-      .map(({ src, width }) => [width, `${src} ${width}w`])).values()].join(", ");
-    const displayedTitle = `${folder.name} / ${title}`;
-    const imageSizes = photoIndex === 0
-      ? "(max-width: 900px) 100vw, 90vw"
-      : "(max-width: 900px) 50vw, 30vw";
-    figures.push(`<figure class="photo" data-id="${folderId}-${photoId}">
-      <a class="photo-link" href="${variants.detail.src}" data-title="${escapeHtml(displayedTitle)}" aria-label="Open ${escapeHtml(displayedTitle)}">
-        <div class="photo-art">
-          <img src="${variants.wall.src}" srcset="${srcset}" sizes="${imageSizes}"
-            width="${variants.wall.width}" height="${variants.wall.height}" alt="${escapeHtml(alt)}"
-            loading="${totalPhotos === 0 ? "eager" : "lazy"}" decoding="async">
-          <canvas aria-hidden="true"></canvas>
-          <span class="photo-frame" aria-hidden="true"></span>
-          <span class="photo-code" aria-hidden="true">PF—${collectionNumber}.${frameNumber} / RX</span>
-          <span class="photo-open" aria-hidden="true">Open image</span>
-        </div>
-      </a>
-      <figcaption><span class="photo-title">${escapeHtml(title)}</span><span class="photo-meta">${photoIndex + 1} / ${entries.length}</span></figcaption>
-    </figure>`);
+    photos.push({
+      title: caption.title || `Frame ${frameNumber}`,
+      alt: caption.alt || `Photograph ${photoIndex + 1} from ${folder.name}`,
+      wall: variants.wall.src,
+      detail: variants.detail.src,
+      width: variants.detail.width,
+      height: variants.detail.height,
+      thumb: variants.thumb
+    });
     totalPhotos++;
   }
 
-  const collectionNumber = String(folderIndex + 1).padStart(2, "0");
-  collectionLinks.push(`<a href="#${folderId}"><span>${collectionNumber}</span><strong>${escapeHtml(folder.name)}</strong><span>${entries.length} photographs ↗</span></a>`);
-  collectionSections.push(`<section class="collection" id="${folderId}" aria-labelledby="heading-${folderId}">
-    <header class="collection-head">
-      <div><p>Collection / ${collectionNumber}</p><h2 id="heading-${folderId}">${escapeHtml(folder.name)}</h2></div>
-      <span>${entries.length} photographs</span>
-    </header>
-    <div class="gallery">${figures.join("\n")}</div>
-  </section>`);
-  console.log(`Built ${folder.name}: ${entries.length} photos`);
+  const first = photos[0];
+  rows.push(`<a class="series-row" id="${folderId}" href="/series/${folderId}/">
+    <span class="series-name">${escapeHtml(folder.name)}</span>
+    <span class="series-count">${photos.length}</span>
+    <img class="series-preview" src="${first.thumb.src}" width="${first.thumb.width}" height="${first.thumb.height}" alt="" loading="lazy">
+  </a>`);
+
+  const seriesDir = path.join(dist, "series", folderId);
+  await mkdir(seriesDir, { recursive: true });
+  const manifest = { photos: photos.map(({ alt, wall, width, height }) => ({ alt, wall, width, height })) };
+  await writeFile(path.join(seriesDir, "data.json"), JSON.stringify(manifest));
+  const seriesPage = seriesTemplate
+    .replaceAll("__SERIES_TITLE__", escapeHtml(folder.name))
+    .replaceAll("__SERIES_COUNT__", String(photos.length))
+    .replace("__RUNWAY_HEIGHT__", String(100 + (photos.length - 1) * 65))
+    .replace("__MANIFEST_URL__", `/series/${folderId}/data.json`)
+    .replace("__FIRST_SRC__", first.wall)
+    .replace("__FIRST_ALT__", escapeHtml(first.alt))
+    .replace("__STYLE_VERSION__", styleVersion)
+    .replace("__SCRIPT_VERSION__", scriptVersion)
+    .replace("<!-- SCROLL_CUE -->", photos.length > 1 ? '<p class="series-scroll-cue">Scroll ↓</p>' : "")
+    .replace("<!-- FRAME_LINKS -->", photos.map((photo) =>
+      `<li><a href="${photo.detail}">${escapeHtml(photo.title)}</a></li>`).join("\n"));
+  await writeFile(path.join(seriesDir, "index.html"), seriesPage);
+  console.log(`Built ${folder.name}: ${photos.length} photos`);
 }
 
-const template = await readFile(path.join(root, "index.html"), "utf8");
-const assetVersion = async (file) => createHash("sha256")
-  .update(await readFile(path.join(root, file))).digest("hex").slice(0, 12);
-const page = template
-  .replace("__STYLE_VERSION__", await assetVersion("styles.css"))
-  .replace("__SCRIPT_VERSION__", await assetVersion("gallery.js"))
-  .replace("<!-- COLLECTION_INDEX -->", collectionLinks.join("\n"))
-  .replace("<!-- COLLECTIONS -->", collectionSections.join("\n"));
-await writeFile(path.join(dist, "index.html"), page);
-console.log(`Built ${folders.length} collections, ${totalPhotos} photos`);
+const indexPage = indexTemplate
+  .replace("__STYLE_VERSION__", styleVersion)
+  .replace("<!-- SERIES_ROWS -->", rows.join("\n"));
+await writeFile(path.join(dist, "index.html"), indexPage);
+console.log(`Built ${folders.length} series, ${totalPhotos} photos`);

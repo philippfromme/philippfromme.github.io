@@ -3,45 +3,25 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <title>Image Transmission — Philipp Fromme</title>
-    <meta name="description" content="A photography gallery in fragments by Philipp Fromme.">
+    <meta name="color-scheme" content="light">
+    <title>Index — Philipp Fromme</title>
+    <meta name="description" content="Photography series by Philipp Fromme.">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css?v=__STYLE_VERSION__">
-    <script type="module" src="/gallery.js?v=__SCRIPT_VERSION__"></script>
   </head>
-  <body>
-    <div class="page">
-      <header class="site-header">
-        <a class="wordmark" href="/">Philipp Fromme</a>
-        <span class="section-label">Image transmission</span>
-        <span class="site-index">Photographic works / Index 001</span>
+  <body class="index-page">
+    <div class="index-shell">
+      <header class="topbar">
+        <a class="brand" href="/">Philipp Fromme</a>
+        <span>Photography</span>
       </header>
       <main>
-        <section class="intro" aria-labelledby="page-title">
-          <div>
-            <p class="eyebrow">Portfolio / an unstable image archive</p>
-            <h1 id="page-title">Images in<br><em>transmission.</em></h1>
-          </div>
-          <div class="intro-note">
-            <span class="intro-note-label">How to explore ↘</span>
-            <p><span class="pointer-hint">Move across an image to disturb the signal. </span>Open it to see the photograph clearly.</p>
-          </div>
+        <h1 class="index-title">Index</h1>
+        <section class="series-table" aria-label="Photo series">
+          <div class="series-table-head" aria-hidden="true"><span>Series</span><span>Images</span></div>
+          <!-- SERIES_ROWS -->
         </section>
-        <nav class="collection-index" aria-label="Photo folders">
-          <p>Browse by folder</p>
-          <!-- COLLECTION_INDEX -->
-        </nav>
-        <!-- COLLECTIONS -->
       </main>
-      <footer class="site-footer"><span>© Philipp Fromme</span><a href="#page-title">Back to top ↑</a></footer>
     </div>
-    <dialog class="viewer" id="image-viewer" aria-label="Photograph viewer">
-      <div class="viewer-inner">
-        <div class="viewer-top"><span>Original image / clear signal</span><button class="viewer-close" type="button" data-close>Close ×</button></div>
-        <div class="viewer-image-wrap"><img alt=""></div>
-        <div class="viewer-bottom"><h2></h2><div class="viewer-controls"><button type="button" data-previous aria-label="Previous photograph">←</button><span data-counter></span><button type="button" data-next aria-label="Next photograph">→</button></div></div>
-      </div>
-    </dialog>
   </body>
 </html>
