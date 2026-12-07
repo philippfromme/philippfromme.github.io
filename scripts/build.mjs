@@ -32,7 +32,7 @@ if (!folders.length) throw new Error("Add a folder of photos in photos/masters/"
 if (!dist.startsWith(root + path.sep)) throw new Error("Unsafe output path");
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, "images"), { recursive: true });
-for (const file of ["styles.css", "series.js", "home.js", "favicon.svg", "CNAME"]) {
+for (const file of ["styles.css", "series.js", "favicon.svg", "CNAME"]) {
   await copyFile(path.join(root, file), path.join(dist, file));
 }
 await mkdir(path.join(dist, "fonts"), { recursive: true });
@@ -46,7 +46,6 @@ const homeTemplate = await readFile(path.join(root, "index.html"), "utf8");
 const indexTemplate = await readFile(path.join(root, "photography.html"), "utf8");
 const seriesTemplate = await readFile(path.join(root, "series.html"), "utf8");
 const rows = [];
-const homePhotos = [];
 const usedFolderIds = new Set();
 let totalPhotos = 0;
 
@@ -101,7 +100,6 @@ for (const folder of folders) {
       height: variants.detail.height,
       thumb: variants.thumb
     });
-    homePhotos.push(variants.thumb.src);
     totalPhotos++;
   }
 
@@ -137,9 +135,5 @@ const indexPage = indexTemplate
   .replace("<!-- SERIES_ROWS -->", rows.join("\n"));
 await mkdir(path.join(dist, "photography"), { recursive: true });
 await writeFile(path.join(dist, "photography", "index.html"), indexPage);
-const homePage = homeTemplate
-  .replace("__STYLE_VERSION__", styleVersion)
-  .replace("__HOME_VERSION__", await version("home.js"))
-  .replace("__HOME_PHOTOS__", escapeHtml(JSON.stringify(homePhotos)));
-await writeFile(path.join(dist, "index.html"), homePage);
+await writeFile(path.join(dist, "index.html"), homeTemplate.replace("__STYLE_VERSION__", styleVersion));
 console.log(`Built ${folders.length} series, ${totalPhotos} photos`);
