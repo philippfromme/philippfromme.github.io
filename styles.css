@@ -17,7 +17,14 @@ a { color: inherit; }
   font-size: .73rem; font-weight: 500; text-transform: uppercase; letter-spacing: .025em;
 }
 .topbar a { text-decoration: none; }
-.brand { font-weight: 700; }
+.topbar nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
+.topbar nav a:hover, .topbar nav a:focus-visible, .topbar [aria-current] { text-decoration: underline; text-underline-offset: .25em; }
+.brand { font-weight: 700; text-transform: none; }
+.home-title {
+  margin: clamp(2rem, 9vh, 7rem) 0 0;
+  font-size: clamp(2.8rem, 11vw, 12rem);
+  font-weight: 400; line-height: .96; letter-spacing: -.085em;
+}
 .index-title {
   margin: clamp(2rem, 6vh, 5rem) 0 0;
   font-size: clamp(5.5rem, 17vw, 17rem);
@@ -90,7 +97,7 @@ a { color: inherit; }
   .index-title { font-size: clamp(5rem, 25vw, 10rem); }
   .series-table { margin-top: 6rem; }
   .series-row { font-size: clamp(1.2rem, 6vw, 2rem); }
-  .series-header { grid-template-columns: 1fr 1.8fr auto; font-size: .62rem; }
+  .series-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; font-size: .62rem; }
   .series-header > span:nth-child(2) { text-align: center; }
   .series-fallback { width: 90vw; }
 }

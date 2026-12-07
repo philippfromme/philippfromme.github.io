@@ -38,7 +38,8 @@ for (const file of ["styles.css", "series.js", "favicon.svg", "CNAME"]) {
 
 const styleVersion = await version("styles.css");
 const scriptVersion = await version("series.js");
-const indexTemplate = await readFile(path.join(root, "index.html"), "utf8");
+const homeTemplate = await readFile(path.join(root, "index.html"), "utf8");
+const indexTemplate = await readFile(path.join(root, "photography.html"), "utf8");
 const seriesTemplate = await readFile(path.join(root, "series.html"), "utf8");
 const rows = [];
 const usedFolderIds = new Set();
@@ -128,5 +129,7 @@ for (const folder of folders) {
 const indexPage = indexTemplate
   .replace("__STYLE_VERSION__", styleVersion)
   .replace("<!-- SERIES_ROWS -->", rows.join("\n"));
-await writeFile(path.join(dist, "index.html"), indexPage);
+await mkdir(path.join(dist, "photography"), { recursive: true });
+await writeFile(path.join(dist, "photography", "index.html"), indexPage);
+await writeFile(path.join(dist, "index.html"), homeTemplate.replace("__STYLE_VERSION__", styleVersion));
 console.log(`Built ${folders.length} series, ${totalPhotos} photos`);
