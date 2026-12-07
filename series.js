@@ -103,14 +103,39 @@ async function start() {
   try { renderer = createRenderer(canvas); } catch (error) { console.warn(error); }
 
   const cache = new Map();
+  const photoHashes = photos.map((photo) => `#photo-${photo.id}`);
   const lastIndex = photos.length - 1;
   let frame = 0;
   let activeIndex = -1;
+  let urlTimer;
+  let layoutDistance;
+  let anchoredIndex = 0;
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);
   };
   const scrollDistance = () => Math.max(1, runway.offsetHeight - stage.clientHeight);
   const framePosition = (distance) => Math.max(0, Math.min(1, scrollY / distance)) * lastIndex;
+
+  function scrollToFrame(index, distance = scrollDistance()) {
+    layoutDistance = distance;
+    anchoredIndex = index;
+    scrollTo({ top: lastIndex ? distance * index / lastIndex : 0, behavior: "auto" });
+  }
+
+  function openLinkedPhoto() {
+    clearTimeout(urlTimer);
+    const index = photoHashes.indexOf(location.hash);
+    if (index >= 0) scrollToFrame(index);
+    schedule();
+  }
+
+  function updatePhotoLink(index) {
+    clearTimeout(urlTimer);
+    const hash = photoHashes[index];
+    if (location.hash === hash) return;
+    // Let fast scrolling settle before replacing the current history entry.
+    urlTimer = setTimeout(() => history.replaceState(history.state, "", hash), 180);
+  }
 
   function navigateWithArrows(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -127,7 +152,7 @@ async function start() {
     const distance = scrollDistance();
     const current = Math.round(framePosition(distance));
     const next = Math.max(0, Math.min(lastIndex, current + direction));
-    if (next !== current) scrollTo({ top: distance * next / lastIndex, behavior: "auto" });
+    if (next !== current) scrollToFrame(next, distance);
   }
 
   function textureAt(index) {
@@ -150,14 +175,19 @@ async function start() {
   function render() {
     frame = 0;
     const { clientWidth: width, clientHeight: height } = stage;
-    const progress = framePosition(scrollDistance());
+    const distance = scrollDistance();
+    if (layoutDistance !== undefined && distance !== layoutDistance) scrollToFrame(anchoredIndex, distance);
+    layoutDistance = distance;
+    const progress = framePosition(distance);
     const index = Math.round(progress);
+    anchoredIndex = index;
     const photo = photos[index];
     if (index !== activeIndex) {
       activeIndex = index;
       fallback.alt = photo.alt;
       fallback.src = photo.wall;
       counter.textContent = `${String(index + 1).padStart(3, "0")} / ${photos.length}`;
+      updatePhotoLink(index);
     }
     document.body.classList.toggle("has-scrolled", scrollY > 24);
     if (!renderer || !width || !height) return;
@@ -203,10 +233,11 @@ async function start() {
     schedule();
   });
   addEventListener("scroll", schedule, { passive: true });
+  addEventListener("hashchange", openLinkedPhoto);
   addEventListener("keydown", navigateWithArrows);
   addEventListener("resize", schedule);
   reducedMotion.addEventListener("change", schedule);
-  schedule();
+  openLinkedPhoto();
 }
 
 start().catch((error) => {

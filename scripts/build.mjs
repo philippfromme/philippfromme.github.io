@@ -92,6 +92,7 @@ for (const folder of folders) {
     }
 
     photos.push({
+      id: photoId,
       title: caption.title || `Frame ${frameNumber}`,
       alt: caption.alt || `Photograph ${photoIndex + 1} from ${folder.name}`,
       wall: variants.wall.src,
@@ -112,20 +113,21 @@ for (const folder of folders) {
 
   const seriesDir = path.join(dist, "series", folderId);
   await mkdir(seriesDir, { recursive: true });
-  const manifest = { photos: photos.map(({ alt, wall, width, height }) => ({ alt, wall, width, height })) };
-  await writeFile(path.join(seriesDir, "data.json"), JSON.stringify(manifest));
+  const manifest = JSON.stringify({ photos: photos.map(({ id, alt, wall, width, height }) => ({ id, alt, wall, width, height })) });
+  const manifestVersion = createHash("sha256").update(manifest).digest("hex").slice(0, 12);
+  await writeFile(path.join(seriesDir, "data.json"), manifest);
   const seriesPage = seriesTemplate
     .replaceAll("__SERIES_TITLE__", escapeHtml(folder.name))
     .replaceAll("__SERIES_COUNT__", String(photos.length))
     .replace("__RUNWAY_HEIGHT__", String(100 + (photos.length - 1) * 65))
-    .replace("__MANIFEST_URL__", `/series/${folderId}/data.json`)
+    .replace("__MANIFEST_URL__", `/series/${folderId}/data.json?v=${manifestVersion}`)
     .replace("__FIRST_SRC__", first.wall)
     .replace("__FIRST_ALT__", escapeHtml(first.alt))
     .replace("__STYLE_VERSION__", styleVersion)
     .replace("__SCRIPT_VERSION__", scriptVersion)
     .replace("<!-- SCROLL_CUE -->", photos.length > 1 ? '<p class="series-scroll-cue">Scroll ↓</p>' : "")
     .replace("<!-- FRAME_LINKS -->", photos.map((photo) =>
-      `<li><a href="${photo.detail}">${escapeHtml(photo.title)}</a></li>`).join("\n"));
+      `<li id="photo-${photo.id}"><a href="${photo.detail}">${escapeHtml(photo.title)}</a></li>`).join("\n"));
   await writeFile(path.join(seriesDir, "index.html"), seriesPage);
   console.log(`Built ${folder.name}: ${photos.length} photos`);
 }
