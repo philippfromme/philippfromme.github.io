@@ -6,6 +6,7 @@ const counter = document.querySelector("#frame-counter");
 const overview = document.querySelector("#series-overview");
 const overviewToggle = document.querySelector(".overview-toggle");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 
 function createRenderer(canvas) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: false });
@@ -24,10 +25,18 @@ function createRenderer(canvas) {
   const vertex = compile(gl.VERTEX_SHADER, `
     attribute vec2 position;
     uniform vec4 rectangle;
+    uniform vec2 viewport;
+    uniform vec2 tilt;
     varying vec2 uv;
     void main() {
       uv = vec2(position.x, 1.0 - position.y);
-      gl_Position = vec4(rectangle.xy + position * rectangle.zw, 0.0, 1.0);
+      vec2 local = (position - 0.5) * rectangle.zw * viewport * 0.5;
+      vec3 rotated = vec3(local.x, local.y * cos(tilt.x), local.y * sin(tilt.x));
+      rotated = vec3(rotated.x * cos(tilt.y) + rotated.z * sin(tilt.y),
+        rotated.y, -rotated.x * sin(tilt.y) + rotated.z * cos(tilt.y));
+      float perspective = 1.0 - rotated.z / 1200.0;
+      vec2 center = rectangle.xy + rectangle.zw * 0.5;
+      gl_Position = vec4(center * perspective + rotated.xy * 2.0 / viewport, 0.0, perspective);
     }
   `);
   const fragment = compile(gl.FRAGMENT_SHADER, `
@@ -60,6 +69,8 @@ function createRenderer(canvas) {
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const rectangle = gl.getUniformLocation(program, "rectangle");
+  const viewport = gl.getUniformLocation(program, "viewport");
+  const tilt = gl.getUniformLocation(program, "tilt");
   const drift = gl.getUniformLocation(program, "drift");
   const opacity = gl.getUniformLocation(program, "opacity");
 
@@ -85,12 +96,14 @@ function createRenderer(canvas) {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  function draw(texture, width, height, imageWidth, imageHeight, verticalOffset, distortion, alpha) {
+  function draw(texture, width, height, imageWidth, imageHeight, verticalOffset, distortion, alpha, tiltX = 0, tiltY = 0) {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform4f(rectangle, -imageWidth / width, (-imageHeight - 2 * verticalOffset) / height,
       2 * imageWidth / width, 2 * imageHeight / height);
     gl.uniform1f(drift, distortion);
     gl.uniform1f(opacity, alpha);
+    gl.uniform2f(viewport, width, height);
+    gl.uniform2f(tilt, tiltX, tiltY);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -112,11 +125,31 @@ async function start() {
   let urlTimer;
   let layoutDistance;
   let anchoredIndex = 0;
+  const tilt = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let tiltTime = 0;
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);
   };
   const scrollDistance = () => Math.max(1, runway.offsetHeight - stage.clientHeight);
   const framePosition = (distance) => Math.max(0, Math.min(1, scrollY / distance)) * lastIndex;
+
+  function resetTilt() {
+    tilt.targetX = tilt.targetY = 0;
+    schedule();
+  }
+
+  stage.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !finePointer.matches || reducedMotion.matches || overview.open) return;
+    const bounds = stage.getBoundingClientRect();
+    const clamp = (value) => Math.max(-1, Math.min(1, value));
+    // At most three degrees, with the photograph's center as the pivot.
+    tilt.targetX = clamp((event.clientY - bounds.top) / bounds.height * 2 - 1) * .05236;
+    tilt.targetY = clamp((event.clientX - bounds.left) / bounds.width * 2 - 1) * .05236;
+    schedule();
+  }, { passive: true });
+  stage.addEventListener("pointerleave", resetTilt);
+  addEventListener("blur", resetTilt);
+  finePointer.addEventListener("change", resetTilt);
 
   function scrollToFrame(index, distance = scrollDistance()) {
     layoutDistance = distance;
@@ -188,6 +221,7 @@ async function start() {
 
   overviewToggle.hidden = false;
   overviewToggle.addEventListener("click", () => {
+    resetTilt();
     const index = Math.round(framePosition(scrollDistance()));
     thumbnails.forEach((link, i) => {
       if (i === index) link.setAttribute("aria-current", "true");
@@ -218,8 +252,21 @@ async function start() {
     return cache.get(index).texture;
   }
 
-  function render() {
+  function render(time) {
     frame = 0;
+    const delta = Math.min(32, Math.max(0, time - tiltTime));
+    tiltTime = time;
+    if (reducedMotion.matches || !finePointer.matches || overview.open) {
+      tilt.x = tilt.y = tilt.targetX = tilt.targetY = 0;
+    } else {
+      const ease = 1 - Math.exp(-delta / 110);
+      for (const [axis, target] of [["x", "targetX"], ["y", "targetY"]]) {
+        tilt[axis] += (tilt[target] - tilt[axis]) * ease;
+        if (Math.abs(tilt[target] - tilt[axis]) < .00005) tilt[axis] = tilt[target];
+      }
+      if (tilt.x !== tilt.targetX || tilt.y !== tilt.targetY) schedule();
+    }
+    fallback.style.transform = `translate(-50%, -50%) perspective(1200px) rotateY(${tilt.y}rad) rotateX(${-tilt.x}rad)`;
     const { clientWidth: width, clientHeight: height } = stage;
     const distance = scrollDistance();
     if (layoutDistance !== undefined && distance !== layoutDistance) scrollToFrame(anchoredIndex, distance);
@@ -265,7 +312,7 @@ async function start() {
       const offset = direction * (imageHeight / 2 + height * .075) - phase * height * .045;
       renderer.draw(texture, width, height, adjacent.width * size, adjacent.height * size, offset, .025, .24);
     }
-    renderer.draw(focused, width, height, imageWidth, imageHeight, 0, Math.abs(phase) * .065, 1);
+    renderer.draw(focused, width, height, imageWidth, imageHeight, 0, Math.abs(phase) * .065, 1, tilt.x, tilt.y);
   }
 
   canvas.addEventListener("webglcontextlost", (event) => {

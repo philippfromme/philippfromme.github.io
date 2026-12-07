@@ -36,7 +36,7 @@ if (!folders.length) throw new Error("Add a folder of photos in photos/masters/"
 if (!dist.startsWith(root + path.sep)) throw new Error("Unsafe output path");
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, "images"), { recursive: true });
-for (const file of ["styles.css", "series.js", "favicon.svg", "CNAME"]) {
+for (const file of ["styles.css", "series.js", "home.js", "favicon.svg", "CNAME"]) {
   await copyFile(path.join(root, file), path.join(dist, file));
 }
 await mkdir(path.join(dist, "fonts"), { recursive: true });
@@ -46,6 +46,7 @@ for (const file of ["geist-sans-v1.9.2.woff2", "OFL.txt"]) {
 
 const styleVersion = await version("styles.css");
 const scriptVersion = await version("series.js");
+const homeScriptVersion = await version("home.js");
 const homeTemplate = await readFile(path.join(root, "index.html"), "utf8");
 const indexTemplate = await readFile(path.join(root, "photography.html"), "utf8");
 const seriesTemplate = await readFile(path.join(root, "series.html"), "utf8");
@@ -151,5 +152,7 @@ const indexPage = indexTemplate
   .replace("<!-- SERIES_ROWS -->", rows.join("\n"));
 await mkdir(path.join(dist, "photography"), { recursive: true });
 await writeFile(path.join(dist, "photography", "index.html"), indexPage);
-await writeFile(path.join(dist, "index.html"), homeTemplate.replace("__STYLE_VERSION__", styleVersion));
+await writeFile(path.join(dist, "index.html"), homeTemplate
+  .replace("__STYLE_VERSION__", styleVersion)
+  .replace("__HOME_SCRIPT_VERSION__", homeScriptVersion));
 console.log(`Built ${rows.length} series, ${totalPhotos} photos`);

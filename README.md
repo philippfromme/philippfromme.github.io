@@ -41,9 +41,13 @@ Without an entry, the page labels the photo by frame number and uses a generic a
 
 ## Build and presentation
 
+The homepage links for software, music, and photos briefly scramble on mouse hover or keyboard focus. Their layout and accessible text remain stable; reduced motion disables the animation.
+
 The build creates 480, 1600, and 3000 pixel WebP versions (maximum longest edge) in `dist/images/`. It generates the homepage, photography index, and series pages in `dist/`. GitHub Pages deploys that directory.
 
 The series viewer uses native scrolling to choose the focused photograph. WebGL adds a slight horizontal displacement during scrolling and shows smaller previews of the adjacent frames. Reduced motion disables displacement of the focused image. The series still responds to scrolling without WebGL. Without JavaScript, the series page provides direct links to the photos.
+
+On devices with a mouse, the focused photo follows the cursor with a subtle perspective tilt, easing back to flat when the pointer leaves or the overview opens. Touch input and reduced motion disable the tilt. The effect also works with the fallback image when WebGL is unavailable.
 
 Open **Overview** in a series to browse every photograph as numbered thumbnails. The current photograph is outlined; select a thumbnail to jump to it, or use **Close** or Escape to return to the same photograph. Thumbnails load lazily using the small WebP variants.
 

@@ -53,6 +53,13 @@ a { color: inherit; }
   text-decoration-thickness: .045em; text-underline-offset: .1em;
 }
 .home-title a:hover { text-decoration-thickness: .085em; }
+.scramble-link { position: relative; display: inline-block; white-space: nowrap; }
+.scramble-visual {
+  position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+  text-decoration: underline; text-decoration-thickness: inherit; text-underline-offset: inherit;
+}
+.is-scrambling .scramble-original { opacity: 0; }
+.is-scrambling .scramble-visual { visibility: visible; }
 .index-title {
   font-size: var(--index-title-size);
   margin: clamp(2rem, 6vh, 5rem) 0 0;
