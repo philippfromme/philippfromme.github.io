@@ -103,11 +103,32 @@ async function start() {
   try { renderer = createRenderer(canvas); } catch (error) { console.warn(error); }
 
   const cache = new Map();
+  const lastIndex = photos.length - 1;
   let frame = 0;
   let activeIndex = -1;
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);
   };
+  const scrollDistance = () => Math.max(1, runway.offsetHeight - stage.clientHeight);
+  const framePosition = (distance) => Math.max(0, Math.min(1, scrollY / distance)) * lastIndex;
+
+  function navigateWithArrows(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target instanceof HTMLElement &&
+      (event.target.isContentEditable || event.target.closest("input, textarea, select"))) return;
+
+    let direction;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") direction = 1;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") direction = -1;
+    else return;
+
+    if (lastIndex <= 0) return;
+    event.preventDefault();
+    const distance = scrollDistance();
+    const current = Math.round(framePosition(distance));
+    const next = Math.max(0, Math.min(lastIndex, current + direction));
+    if (next !== current) scrollTo({ top: distance * next / lastIndex, behavior: "auto" });
+  }
 
   function textureAt(index) {
     if (index < 0 || index >= photos.length) return null;
@@ -129,8 +150,7 @@ async function start() {
   function render() {
     frame = 0;
     const { clientWidth: width, clientHeight: height } = stage;
-    const distance = Math.max(1, runway.offsetHeight - height);
-    const progress = Math.max(0, Math.min(1, scrollY / distance)) * (photos.length - 1);
+    const progress = framePosition(scrollDistance());
     const index = Math.round(progress);
     const photo = photos[index];
     if (index !== activeIndex) {
@@ -183,6 +203,7 @@ async function start() {
     schedule();
   });
   addEventListener("scroll", schedule, { passive: true });
+  addEventListener("keydown", navigateWithArrows);
   addEventListener("resize", schedule);
   reducedMotion.addEventListener("change", schedule);
   schedule();
