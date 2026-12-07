@@ -1,0 +1,23 @@
+[
+  {
+    "id": "demo-horizon",
+    "file": "demo-horizon.jpg",
+    "title": "Horizon study",
+    "alt": "Illustrated sunset above layered hills and water",
+    "demo": true
+  },
+  {
+    "id": "demo-architecture",
+    "file": "demo-architecture.jpg",
+    "title": "Architectural study",
+    "alt": "Illustrated tower and arch against a warm sky",
+    "demo": true
+  },
+  {
+    "id": "demo-stillwater",
+    "file": "demo-stillwater.jpg",
+    "title": "Still water study",
+    "alt": "Illustrated mountain reflected in a dark lake",
+    "demo": true
+  }
+]
